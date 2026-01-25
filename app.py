@@ -40,11 +40,11 @@ def load_data():
     global data, prices, train_size, scaler
 
     stock_symbol = "AAPL"
-    data = yf.download(stock_symbol, start="2015-01-01",
-                       end="2024-01-01", progress=False)
+    data = yf.download(stock_symbol, start="2018-01-01",
+                       end="2026-01-20", progress=False)
 
     # Fill missing values
-    data = data.fillna(method="ffill").fillna(method="bfill")
+    data = data.ffill().bfill()
     prices = data[['Close']]
     train_size = int(len(prices) * 0.8)
 
@@ -110,14 +110,19 @@ def get_predictions():
     from sklearn.metrics import mean_squared_error, mean_absolute_error
 
     lr_mse = mean_squared_error(y_test, lr_predictions)
-    lstm_mse = mean_squared_error(y_test[time_steps:len(
-        lstm_predictions)+time_steps], lstm_predictions)
+
+    # Ensure LSTM predictions and test data have matching lengths
+    min_len = min(len(y_test) - time_steps, len(lstm_predictions))
+    y_test_lstm = y_test[time_steps:time_steps + min_len]
+    lstm_pred_trimmed = lstm_predictions[:min_len]
+
+    lstm_mse = mean_squared_error(y_test_lstm, lstm_pred_trimmed)
 
     lr_mae = mean_absolute_error(y_test, lr_predictions)
-    lstm_mae = mean_absolute_error(y_test[time_steps:], lstm_predictions)
+    lstm_mae = mean_absolute_error(y_test_lstm, lstm_pred_trimmed)
 
     response = {
-        "dates": data.index[test_start:].strftime("%Y-%m-%d").tolist(),
+        "dates": data.index[test_start:test_start+len(y_test)].strftime("%Y-%m-%d").tolist(),
         "actual": y_test.flatten().tolist(),
         "lr_predictions": lr_predictions.flatten().tolist(),
         "lstm_predictions": lstm_predictions.flatten().tolist(),
