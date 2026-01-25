@@ -3,13 +3,15 @@ let chart = null;
 document.getElementById("loadDataBtn").addEventListener("click", async () => {
   const loadingDiv = document.getElementById("loading");
   const btn = document.getElementById("loadDataBtn");
+  const symbolSelect = document.getElementById("symbolSelect");
+  const symbol = symbolSelect.value;
 
   btn.disabled = true;
   loadingDiv.style.display = "block";
 
   try {
-    // Load data and predictions
-    const response = await fetch("/api/predictions");
+    // Load data and predictions with selected symbol
+    const response = await fetch(`/api/predictions?symbol=${symbol}`);
     const data = await response.json();
 
     if (data.error) {

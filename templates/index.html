@@ -11,10 +11,25 @@
     <div class="container">
       <header>
         <h1>📈 Stock Price Prediction System</h1>
-        <p>Comparing Linear Regression vs LSTM Models for AAPL Stock</p>
+        <p>
+          Comparing Linear Regression vs LSTM Models for Stock Price Prediction
+        </p>
       </header>
 
       <section class="controls">
+        <div class="control-group">
+          <label for="symbolSelect">Select Stock Symbol:</label>
+          <select id="symbolSelect" class="symbol-dropdown">
+            <option value="AAPL">Apple (AAPL)</option>
+            <option value="GOOGL">Google (GOOGL)</option>
+            <option value="MSFT">Microsoft (MSFT)</option>
+            <option value="AMZN">Amazon (AMZN)</option>
+            <option value="TSLA">Tesla (TSLA)</option>
+            <option value="NVDA">NVIDIA (NVDA)</option>
+            <option value="META">Meta (META)</option>
+            <option value="NFLX">Netflix (NFLX)</option>
+          </select>
+        </div>
         <button id="loadDataBtn" class="btn btn-primary">
           Load Data & Predictions
         </button>

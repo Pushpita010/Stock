@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 import pickle
 import numpy as np
 import pandas as pd
@@ -35,12 +35,11 @@ def load_models():
         scaler = pickle.load(open(scaler_path, "rb"))
 
 
-def load_data():
+def load_data(symbol="AAPL"):
     """Load and preprocess stock data"""
     global data, prices, train_size, scaler
 
-    stock_symbol = "AAPL"
-    data = yf.download(stock_symbol, start="2018-01-01",
+    data = yf.download(symbol, start="2015-01-01",
                        end="2026-01-20", progress=False)
 
     # Fill missing values
@@ -75,8 +74,11 @@ def get_predictions():
     """Return model predictions"""
     global lr_model, lstm_model, scaler, prices, data
 
-    if data is None:
-        load_data()
+    # Get symbol from query parameter
+    symbol = request.args.get("symbol", "AAPL")
+
+    # Load data for the selected symbol
+    load_data(symbol)
     if lr_model is None or lstm_model is None or scaler is None:
         load_models()
 
