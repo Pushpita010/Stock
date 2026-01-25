@@ -1,13 +1,103 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
-    <title>Stock Price Prediction</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stock Price Prediction - LSTM & Linear Regression</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css" />
   </head>
   <body>
-    <h2>Stock Price Prediction</h2>
-    <canvas id="priceChart"></canvas>
+    <div class="container">
+      <header>
+        <h1>📈 Stock Price Prediction System</h1>
+        <p>Comparing Linear Regression vs LSTM Models for AAPL Stock</p>
+      </header>
 
-    <script src="/static/script.js"></script>
+      <section class="controls">
+        <button id="loadDataBtn" class="btn btn-primary">
+          Load Data & Predictions
+        </button>
+        <div id="loading" class="loading" style="display: none">
+          <div class="spinner"></div>
+          <p>Loading data and generating predictions...</p>
+        </div>
+      </section>
+
+      <section class="metrics">
+        <h2>Model Performance Metrics</h2>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <h3>Linear Regression</h3>
+            <div class="metric-item">
+              <span>MSE:</span>
+              <span id="lr-mse">-</span>
+            </div>
+            <div class="metric-item">
+              <span>MAE:</span>
+              <span id="lr-mae">-</span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <h3>LSTM Neural Network</h3>
+            <div class="metric-item">
+              <span>MSE:</span>
+              <span id="lstm-mse">-</span>
+            </div>
+            <div class="metric-item">
+              <span>MAE:</span>
+              <span id="lstm-mae">-</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chart-section">
+        <h2>Stock Price Predictions</h2>
+        <div class="chart-container">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </section>
+
+      <section class="info-section">
+        <h2>About This Project</h2>
+        <div class="info-grid">
+          <div class="info-card">
+            <h3>Data Collection</h3>
+            <p>
+              Historical stock data (2015-2024) for Apple (AAPL) retrieved using
+              yfinance API.
+            </p>
+          </div>
+          <div class="info-card">
+            <h3>Preprocessing</h3>
+            <p>
+              Data normalized using MinMaxScaler. Split: 80% training, 20%
+              testing. Missing values handled with forward/backward fill.
+            </p>
+          </div>
+          <div class="info-card">
+            <h3>Linear Regression</h3>
+            <p>
+              Baseline model using scikit-learn. Learns linear relationship
+              between time index and stock price.
+            </p>
+          </div>
+          <div class="info-card">
+            <h3>LSTM Model</h3>
+            <p>
+              Deep learning model with 2 LSTM layers (50 units each). Uses
+              60-day sequences for time-series prediction.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p>© 2024 Stock Price Prediction Project | AD Lab Experiment 3</p>
+      </footer>
+    </div>
+
+    <script src="/static/js/script.js"></script>
   </body>
 </html>
