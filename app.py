@@ -8,6 +8,74 @@ import os
 
 app = Flask(__name__)
 
+class NumpyLSTM:
+    def __init__(self, weights_path):
+        # Load weights from numpy file
+        weights = np.load(weights_path)
+
+        # LSTM Layer 1 weights
+        self.W1 = weights['lstm_1_kernel']
+        self.U1 = weights['lstm_1_recurrent']
+        self.b1 = weights['lstm_1_bias']
+
+        # LSTM Layer 2 weights
+        self.W2 = weights['lstm_2_kernel']
+        self.U2 = weights['lstm_2_recurrent']
+        self.b2 = weights['lstm_2_bias']
+
+        # Dense layer weights
+        self.Wd = weights['dense_kernel']
+        self.bd = weights['dense_bias']
+
+    @staticmethod
+    def sigmoid(x):
+        return 1 / (1 + np.exp(-np.clip(x, -500, 500)))
+
+    @staticmethod
+    def tanh(x):
+        return np.tanh(np.clip(x, -500, 500))
+
+    def lstm_step(self, x, h_prev, c_prev, W, U, b):
+        """Single LSTM step"""
+        z = np.dot(x, W) + np.dot(h_prev, U) + b
+
+        # Split into gates (i, f, c, o)
+        i = self.sigmoid(z[:, :50])
+        f = self.sigmoid(z[:, 50:100])
+        c_tilde = self.tanh(z[:, 100:150])
+        o = self.sigmoid(z[:, 150:200])
+
+        c = f * c_prev + i * c_tilde
+        h = o * self.tanh(c)
+
+        return h, c
+
+    def predict(self, X):
+        batch_size = X.shape[0]
+        time_steps = X.shape[1]
+        predictions = []
+
+        for batch_idx in range(batch_size):
+            # LSTM layer 1
+            h1 = np.zeros((1, 50))
+            c1 = np.zeros((1, 50))
+
+            for t in range(time_steps):
+                x_t = X[batch_idx:batch_idx+1, t:t+1, :].reshape(1, -1)
+                h1, c1 = self.lstm_step(x_t, h1, c1, self.W1, self.U1, self.b1)
+
+            # LSTM layer 2
+            h2 = np.zeros((1, 50))
+            c2 = np.zeros((1, 50))
+            h2, c2 = self.lstm_step(h1, h2, c2, self.W2, self.U2, self.b2)
+
+            # Dense layer
+            output = np.dot(h2, self.Wd) + self.bd
+            predictions.append(output[0])
+
+        return np.array(predictions)
+
+
 # Global variables to store models and data
 lr_model = None
 lstm_model = None
@@ -23,14 +91,17 @@ def load_models():
 
     # Check if models exist
     lr_path = "model/lr_model.pkl"
-    lstm_path = "model/lstm_model.pkl"  # Changed from .h5 to .pkl
+    # NumPy weights (no TensorFlow!)
+    lstm_weights_path = "model/lstm_weights.npz"
     scaler_path = "model/scaler.pkl"
 
     if os.path.exists(lr_path):
         lr_model = pickle.load(open(lr_path, "rb"))
-    if os.path.exists(lstm_path):
-        # Use pickle instead of load_model
-        lstm_model = pickle.load(open(lstm_path, "rb"))
+
+    if os.path.exists(lstm_weights_path):
+        # Load LSTM using pure NumPy implementation
+        lstm_model = NumpyLSTM(lstm_weights_path)
+
     if os.path.exists(scaler_path):
         scaler = pickle.load(open(scaler_path, "rb"))
 
@@ -57,7 +128,6 @@ def index():
 
 @app.route("/api/data")
 def get_data():
-    """Return historical stock data"""
     if data is None:
         load_data()
 
@@ -71,7 +141,6 @@ def get_data():
 
 @app.route("/api/predictions")
 def get_predictions():
-    """Return model predictions"""
     global lr_model, lstm_model, scaler, prices, data
 
     # Get symbol from query parameter
@@ -93,7 +162,7 @@ def get_predictions():
     # Linear Regression predictions
     lr_predictions = lr_model.predict(X_test)
 
-    # Neural Network predictions (using the sklearn MLP model format)
+    # Neural Network predictions (using LSTM via pickled predictor wrapper)
     time_steps = 60
     test_scaled = scaler.transform(prices.values[test_start-time_steps:])
 
@@ -102,11 +171,11 @@ def get_predictions():
         X_test_lstm.append(test_scaled[i-time_steps:i])
     X_test_lstm = np.array(X_test_lstm)
 
-    # Flatten for sklearn MLP model
-    X_test_flat = X_test_lstm.reshape(X_test_lstm.shape[0], -1)
-    lstm_predictions = lstm_model.predict(X_test_flat)
-    lstm_predictions = scaler.inverse_transform(
-        lstm_predictions.reshape(-1, 1))
+    # Reshape for LSTM (samples, time_steps, features)
+    X_test_lstm_reshaped = X_test_lstm.reshape(
+        (X_test_lstm.shape[0], X_test_lstm.shape[1], 1))
+    lstm_predictions = lstm_model.predict(X_test_lstm_reshaped)
+    lstm_predictions = scaler.inverse_transform(lstm_predictions)
 
     # Calculate metrics
     from sklearn.metrics import mean_squared_error, mean_absolute_error
@@ -141,11 +210,9 @@ def get_predictions():
 
 @app.route("/api/train")
 def train_models():
-    """Trigger model training (for demo purposes)"""
     import subprocess
     import sys
 
-    # Run the notebook conversion to script and execute
     result = {
         "status": "Models training started",
         "message": "Please run the Stock.ipynb notebook to train and save models"
