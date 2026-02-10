@@ -3,116 +3,146 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stock Price Prediction - LSTM & Linear Regression</title>
+    <title>Stock Studio | LSTM vs LR</title>
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="/static/css/style.css" />
   </head>
-  <body>
+  <body class="theme-light">
+    <div class="background-blobs"></div>
     <div class="container">
-      <header>
-        <h1>📈 Stock Price Prediction System</h1>
-        <p>
-          Comparing Linear Regression vs LSTM Models for Stock Price Prediction
-        </p>
+      <nav class="top-nav">
+        <div class="logo"><span class="logo-icon">📈</span> StockStudio</div>
+        <div class="nav-actions">
+          <button id="themeToggle" class="icon-btn" title="Toggle Theme">
+            <span class="theme-icon-light">☀️</span>
+            <span class="theme-icon-dark">🌙</span>
+          </button>
+        </div>
+      </nav>
+
+      <header class="hero">
+        <div class="hero-content">
+          <div class="hero-tags">
+            <span class="tag-pill">Experiment 3</span>
+            <span class="tag-pill accent">AI Research</span>
+          </div>
+          <h1>Market Analysis Studio</h1>
+          <p>
+            An advanced comparison of Linear Regression and Long Short-Term
+            Memory (LSTM) neural networks for volatility and trend forecasting.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <label>Sequence</label>
+            <span>60d Window</span>
+          </div>
+          <div class="stat-box">
+            <label>Training Set</label>
+            <span>80% Split</span>
+          </div>
+        </div>
       </header>
 
-      <section class="controls">
-        <div class="control-group">
-          <label for="symbolSelect">Select Stock Symbol:</label>
-          <select id="symbolSelect" class="symbol-dropdown">
-            <option value="AAPL">Apple (AAPL)</option>
-            <option value="GOOGL">Google (GOOGL)</option>
-            <option value="MSFT">Microsoft (MSFT)</option>
-            <option value="AMZN">Amazon (AMZN)</option>
-            <option value="TSLA">Tesla (TSLA)</option>
-            <option value="NVDA">NVIDIA (NVDA)</option>
-            <option value="META">Meta (META)</option>
-            <option value="NFLX">Netflix (NFLX)</option>
-          </select>
+      <section class="panel controls-panel">
+        <div class="panel-header">
+          <h2>Configuration</h2>
+          <p>Select a stock ticker to generate comparative predictions</p>
         </div>
-        <button id="loadDataBtn" class="btn btn-primary">
-          Load Data & Predictions
-        </button>
-        <div id="loading" class="loading" style="display: none">
+        <div class="controls-layout">
+          <div class="select-wrapper">
+            <select id="symbolSelect" class="styled-select">
+              <optgroup label="Mega Cap">
+                <option value="AAPL">Apple (AAPL)</option>
+                <option value="MSFT">Microsoft (MSFT)</option>
+                <option value="GOOGL">Google (GOOGL)</option>
+                <option value="AMZN">Amazon (AMZN)</option>
+              </optgroup>
+              <optgroup label="High Growth">
+                <option value="TSLA">Tesla (TSLA)</option>
+                <option value="NVDA">NVIDIA (NVDA)</option>
+                <option value="META">Meta (META)</option>
+                <option value="NFLX">Netflix (NFLX)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="actions-wrapper">
+            <button id="loadDataBtn" class="primary-btn">
+              <span>Generate Forecast</span>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="loading" class="loading-overlay" style="display: none">
           <div class="spinner"></div>
-          <p>Loading data and generating predictions...</p>
+          <p>Processing Market Data...</p>
         </div>
       </section>
 
-      <section class="metrics">
-        <h2>Model Performance Metrics</h2>
-        <div class="metrics-grid">
-          <div class="metric-card">
-            <h3>Linear Regression</h3>
-            <div class="metric-item">
-              <span>MSE:</span>
-              <span id="lr-mse">-</span>
-            </div>
-            <div class="metric-item">
-              <span>MAE:</span>
-              <span id="lr-mae">-</span>
-            </div>
+      <div class="dashboard-grid">
+        <section class="panel chart-panel">
+          <div class="panel-header-alt">
+            <h3>Visual Forecast</h3>
+            <div id="chartBadge" class="symbol-badge">AAPL</div>
           </div>
-          <div class="metric-card">
-            <h3>LSTM Neural Network</h3>
-            <div class="metric-item">
-              <span>MSE:</span>
-              <span id="lstm-mse">-</span>
-            </div>
-            <div class="metric-item">
-              <span>MAE:</span>
-              <span id="lstm-mae">-</span>
-            </div>
+          <div class="chart-wrapper">
+            <canvas id="priceChart"></canvas>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="chart-section">
-        <h2>Stock Price Predictions</h2>
-        <div class="chart-container">
-          <canvas id="priceChart"></canvas>
-        </div>
-      </section>
+        <section class="panel metrics-panel">
+          <h3>Efficiency Metrics</h3>
+          <div class="metrics-stack">
+            <div class="metric-group regression">
+              <div class="group-header">
+                <span class="dot"></span> Linear Regression
+              </div>
+              <div class="metric-row">
+                <span>MSE</span>
+                <strong id="lr-mse">-</strong>
+              </div>
+              <div class="metric-row">
+                <span>MAE</span>
+                <strong id="lr-mae">-</strong>
+              </div>
+            </div>
+            <div class="metric-group lstm">
+              <div class="group-header">
+                <span class="dot"></span> LSTM Network
+              </div>
+              <div class="metric-row">
+                <span>MSE</span>
+                <strong id="lstm-mse">-</strong>
+              </div>
+              <div class="metric-row">
+                <span>MAE</span>
+                <strong id="lstm-mae">-</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
 
-      <section class="info-section">
-        <h2>About This Project</h2>
-        <div class="info-grid">
-          <div class="info-card">
-            <h3>Data Collection</h3>
-            <p>
-              Historical stock data (2015-2024) for Apple (AAPL) retrieved using
-              yfinance API.
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>Preprocessing</h3>
-            <p>
-              Data normalized using MinMaxScaler. Split: 80% training, 20%
-              testing. Missing values handled with forward/backward fill.
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>Linear Regression</h3>
-            <p>
-              Baseline model using scikit-learn. Learns linear relationship
-              between time index and stock price.
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>LSTM Model</h3>
-            <p>
-              Deep learning model with 2 LSTM layers (50 units each). Uses
-              60-day sequences for time-series prediction.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <footer>
-        <p>Stock Price Prediction Project | AD Lab Experiment 3</p>
+      <footer class="main-footer">
+        <p>AD Lab Experiment 3 | Stock Price Prediction Framework</p>
       </footer>
     </div>
-
     <script src="/static/js/script.js"></script>
   </body>
 </html>
